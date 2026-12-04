@@ -51,13 +51,9 @@ Because shipping fast only counts if you don't have to undo it at 2 a.m. Updated
 
 ### How my factory ships (in 10 seconds)
 
-```text
-spec.md  ──▶  builder PR  ──▶  gate.py (complexity <= 10, no bypass)
-                                      │
-  production bug (GlitchTip) ◀── main ◀── independent evaluator bot
-       │
-       └──▶  auto regression-test PR  ──▶  back through the gate
-```
+<p align="center">
+  <img alt="How My Factory Ships" src="./assets/how-my-factory-ships.jpg" width="100%" />
+</p>
 
 ---
 
