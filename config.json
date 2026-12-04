@@ -1,0 +1,24 @@
+{
+  "owner": "amenur",
+  "include_private": true,
+  "include_forks": false,
+  "include_archived": false,
+  "min_merged_prs": 1,
+  "max_repos_in_card": 7,
+  "exclude_repos": [
+    "amenur",
+    "facturey-scenarios"
+  ],
+  "aliases": {},
+  "rollback_pr_patterns": [
+    "\\b(revert|reverted|reverting|revertir|rollback|roll[- ]?back|backout)\\b"
+  ],
+  "rollback_commit_patterns": [
+    "^(revert\\b|rollback\\b)",
+    "\\b(revert\\s+\"|roll[- ]?back|rollback|backout|revertir)\\b"
+  ],
+  "rollback_labels": [
+    "rollback",
+    "revert"
+  ]
+}

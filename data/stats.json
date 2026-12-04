@@ -1,0 +1,63 @@
+{
+  "owner": "amenur",
+  "generated_at": "2026-12-04",
+  "totals": {
+    "total_merged_prs": 222,
+    "zero_rollback_merged_prs": 209,
+    "clean_pr_rate_pct": 94.1,
+    "audited_repos": 8,
+    "clean_repos": 7,
+    "repos_with_rollbacks": 1
+  },
+  "zero_rollback_ranking": [
+    {
+      "name": "facturey",
+      "is_private": true,
+      "merged_prs": 62,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "gcp_terraform",
+      "is_private": true,
+      "merged_prs": 56,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "CONTROL",
+      "is_private": true,
+      "merged_prs": 38,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "software-factory",
+      "is_private": true,
+      "merged_prs": 32,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "SecretArIo",
+      "is_private": true,
+      "merged_prs": 10,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "AIL_Helper",
+      "is_private": false,
+      "merged_prs": 8,
+      "rollbacks": 0,
+      "zero_rollback": true
+    },
+    {
+      "name": "control-horario-espana",
+      "is_private": true,
+      "merged_prs": 3,
+      "rollbacks": 0,
+      "zero_rollback": true
+    }
+  ]
+}
