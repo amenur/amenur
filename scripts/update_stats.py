@@ -17,7 +17,8 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -216,18 +217,54 @@ def parse_next_link(link_header: str) -> str | None:
     return None
 
 
-def fetch_default_branch_subjects(owner: str, repo: str, token: str) -> list[str]:
-    """Fetch subject lines (first line) of all commits on the default branch."""
-    subjects: list[str] = []
-    url: str | None = f"{API_REST}/repos/{urllib.parse.quote(owner)}/{urllib.parse.quote(repo)}/commits?per_page=100"
+def fetch_default_branch_commits(owner: str, repo: str, token: str, since: str | None = None) -> list[tuple[str, str]]:
+    """Fetch (date_yyyy_mm_dd, subject) for commits on the default branch."""
+    items: list[tuple[str, str]] = []
+    qs = "per_page=100"
+    if since:
+        qs += f"&since={urllib.parse.quote(since)}"
+    url: str | None = f"{API_REST}/repos/{urllib.parse.quote(owner)}/{urllib.parse.quote(repo)}/commits?{qs}"
     while url:
         batch, headers = api_request(url, token)
         for item in batch:
-            msg = (item.get("commit") or {}).get("message") or ""
+            commit = item.get("commit") or {}
+            msg = commit.get("message") or ""
             first_line = msg.splitlines()[0] if msg else ""
-            subjects.append(first_line)
+            date_str = ((commit.get("author") or {}).get("date") or "")[:10]
+            items.append((date_str, first_line))
         url = parse_next_link(headers.get("link", ""))
-    return subjects
+    return items
+
+
+def build_activity_window(daily_counts: Counter[str], today: datetime, days: int = 30) -> dict[str, Any]:
+    """Compute a 30-day daily commit series, current streak, and peak."""
+    series: list[dict[str, Any]] = []
+    for offset in range(days - 1, -1, -1):
+        day = (today - timedelta(days=offset)).strftime("%Y-%m-%d")
+        series.append({"date": day, "count": int(daily_counts.get(day, 0))})
+
+    total = sum(d["count"] for d in series)
+    active_days = sum(1 for d in series if d["count"] > 0)
+    peak = max(series, key=lambda d: d["count"]) if series else {"date": "", "count": 0}
+
+    # Current streak ending today (or yesterday if today is still 0)
+    streak = 0
+    end_idx = len(series) - 1
+    if end_idx >= 0 and series[end_idx]["count"] == 0:
+        end_idx -= 1
+    while end_idx >= 0 and series[end_idx]["count"] > 0:
+        streak += 1
+        end_idx -= 1
+
+    return {
+        "window_days": days,
+        "total_commits": total,
+        "active_days": active_days,
+        "current_streak_days": streak,
+        "peak_date": peak["date"],
+        "peak_commits": peak["count"],
+        "days": series,
+    }
 
 
 def is_rollback_pr(pr: dict[str, Any], pr_regexes: list[re.Pattern[str]], rollback_labels: set[str]) -> bool:
@@ -272,33 +309,53 @@ def collect_stats(cfg: dict[str, Any], token: str) -> dict[str, Any]:
     rollback_labels = {lbl.lower() for lbl in cfg.get("rollback_labels", [])}
     aliases: dict[str, str] = cfg.get("aliases", {})
 
+    now = datetime.now(timezone.utc)
+    since_30d = (now - timedelta(days=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
     repos = fetch_owned_repos(owner, token)
     audited: list[dict[str, Any]] = []
+    daily_commits: Counter[str] = Counter()
 
     for repo in repos:
-        if not should_include_repo(repo, cfg):
+        if repo["isFork"] and not cfg.get("include_forks", False):
             continue
         name = repo["name"]
-        prs = fetch_merged_prs(owner, name, token)
-        pr_rb = sum(1 for pr in prs if is_rollback_pr(pr, pr_regexes, rollback_labels))
-        subjects = fetch_default_branch_subjects(owner, name, token)
-        commit_rb = sum(1 for s in subjects if is_rollback_commit(s, commit_regexes))
-        rollbacks = max(pr_rb, commit_rb)
+        include_pr_audit = should_include_repo(repo, cfg)
+        pushed_recent = (repo.get("pushedAt") or "") >= since_30d
 
-        audited.append(
-            {
-                "name": aliases.get(name, name),
-                "is_private": bool(repo["isPrivate"]),
-                "merged_prs": len(prs),
-                "rollbacks": rollbacks,
-                "zero_rollback": rollbacks == 0,
-            }
-        )
+        if include_pr_audit:
+            prs = fetch_merged_prs(owner, name, token)
+            pr_rb = sum(1 for pr in prs if is_rollback_pr(pr, pr_regexes, rollback_labels))
+            commits = fetch_default_branch_commits(owner, name, token)
+            commit_rb = sum(1 for _, subj in commits if is_rollback_commit(subj, commit_regexes))
+            rollbacks = max(pr_rb, commit_rb)
+            for day, _ in commits:
+                if day:
+                    daily_commits[day] += 1
 
-    return summarize_stats(owner, audited)
+            audited.append(
+                {
+                    "name": aliases.get(name, name),
+                    "is_private": bool(repo["isPrivate"]),
+                    "merged_prs": len(prs),
+                    "rollbacks": rollbacks,
+                    "zero_rollback": rollbacks == 0,
+                }
+            )
+        elif pushed_recent and (not repo["isPrivate"] or cfg.get("include_private", True)):
+            commits = fetch_default_branch_commits(owner, name, token, since=since_30d)
+            for day, _ in commits:
+                if day:
+                    daily_commits[day] += 1
+
+    activity_30d = build_activity_window(daily_commits, now, days=30)
+    return summarize_stats(owner, audited, activity_30d=activity_30d)
 
 
-def summarize_stats(owner: str, audited: list[dict[str, Any]]) -> dict[str, Any]:
+def summarize_stats(
+    owner: str,
+    audited: list[dict[str, Any]],
+    activity_30d: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Compute aggregate counters and sorted zero-rollback ranking."""
     clean_repos = sorted(
         [r for r in audited if r["zero_rollback"]],
@@ -309,7 +366,7 @@ def summarize_stats(owner: str, audited: list[dict[str, Any]]) -> dict[str, Any]
     clean_merged = sum(r["merged_prs"] for r in clean_repos)
     clean_rate = round((clean_merged / total_merged * 100.0), 1) if total_merged else 100.0
 
-    return {
+    summary: dict[str, Any] = {
         "owner": owner,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "totals": {
@@ -322,6 +379,9 @@ def summarize_stats(owner: str, audited: list[dict[str, Any]]) -> dict[str, Any]
         },
         "zero_rollback_ranking": clean_repos,
     }
+    if activity_30d is not None:
+        summary["activity_30d"] = activity_30d
+    return summary
 
 
 def truncate_label(text: str, max_len: int = 22) -> str:
@@ -529,8 +589,163 @@ def render_svg(stats: dict[str, Any], theme_name: str, max_repos: int) -> str:
 """
 
 
+def nice_y_max(peak: int) -> int:
+    """Choose a clean Y-axis ceiling divisible by 4."""
+    if peak <= 4:
+        return 4
+    if peak <= 12:
+        return 12
+    if peak <= 20:
+        return 20
+    step = 20 if peak <= 100 else 40
+    return ((peak + step - 1) // step) * step
+
+
+def smooth_svg_path(points: list[tuple[float, float]]) -> str:
+    """Build a smooth monotone-clamped cubic Bezier SVG path through (x, y) points."""
+    if not points:
+        return ""
+    if len(points) == 1:
+        return f"M {points[0][0]:.1f} {points[0][1]:.1f}"
+    cmds = [f"M {points[0][0]:.1f} {points[0][1]:.1f}"]
+    for i in range(len(points) - 1):
+        x0, y0 = points[i]
+        x1, y1 = points[i + 1]
+        cx = (x0 + x1) / 2.0
+        cmds.append(f"C {cx:.1f} {y0:.1f}, {cx:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}")
+    return " ".join(cmds)
+
+
+def format_short_date(iso_date: str) -> str:
+    """Format YYYY-MM-DD as 'Nov 05'."""
+    try:
+        return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%b %d")
+    except ValueError:
+        return iso_date
+
+
+def render_activity_svg(stats: dict[str, Any], theme_name: str) -> str:
+    """Render a terminal-styled 30-day GitHub commit activity area graph SVG."""
+    t = THEMES[theme_name]
+    act = stats.get("activity_30d") or build_activity_window(Counter(), datetime.now(timezone.utc), days=30)
+    days = act["days"]
+    width, height = 820, 304
+    chart_l, chart_r = 56.0, 792.0
+    chart_t, chart_b = 104.0, 234.0
+    y_max = nice_y_max(int(act.get("peak_commits", 0)))
+
+    n = max(1, len(days))
+    step_x = (chart_r - chart_l) / max(1, n - 1)
+    pts: list[tuple[float, float]] = []
+    for idx, d in enumerate(days):
+        x = chart_l + idx * step_x
+        y = chart_b - (d["count"] / y_max) * (chart_b - chart_t)
+        pts.append((x, y))
+
+    line_d = smooth_svg_path(pts)
+    area_d = f"{line_d} L {pts[-1][0]:.1f} {chart_b:.1f} L {pts[0][0]:.1f} {chart_b:.1f} Z" if pts else ""
+
+    grid_svg: list[str] = []
+    for step in range(5):
+        frac = step / 4.0
+        gy = chart_b - frac * (chart_b - chart_t)
+        val = round(y_max * frac)
+        dash = "" if step == 0 else ' stroke-dasharray="3 3"'
+        grid_svg.append(
+            f'<line x1="{chart_l:.0f}" y1="{gy:.1f}" x2="{chart_r:.0f}" y2="{gy:.1f}" '
+            f'stroke="{t["border"]}"{dash}/>'
+            f'<text x="{chart_l - 10:.0f}" y="{gy + 4:.1f}" text-anchor="end" font-size="10.5" '
+            f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t["muted"]}">{val}</text>'
+        )
+
+    xticks_svg: list[str] = []
+    tick_indices = sorted({0, 5, 10, 15, 20, 24, n - 1})
+    for idx in tick_indices:
+        if 0 <= idx < len(days):
+            tx = pts[idx][0]
+            anchor = "start" if idx == 0 else ("end" if idx == n - 1 else "middle")
+            xticks_svg.append(
+                f'<text x="{tx:.1f}" y="{chart_b + 20:.1f}" text-anchor="{anchor}" font-size="10.5" '
+                f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" '
+                f'fill="{t["muted"]}">{html.escape(format_short_date(days[idx]["date"]))}</text>'
+            )
+
+    dots_svg: list[str] = []
+    peak_val = int(act.get("peak_commits", 0))
+    peak_labeled = False
+    for idx, (d, (px, py)) in enumerate(zip(days, pts)):
+        if d["count"] <= 0:
+            continue
+        is_peak = peak_val > 0 and d["count"] == peak_val and not peak_labeled
+        if is_peak:
+            peak_labeled = True
+            dots_svg.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="6" fill="{t["accent_green"]}" fill-opacity="0.22"/>'
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.5" fill="{t["accent_green"]}" stroke="{t["bg"]}" stroke-width="1.5"/>'
+                f'<text x="{min(px, chart_r - 12):.1f}" y="{max(chart_t + 10, py - 10):.1f}" '
+                f'text-anchor="{"end" if idx == n - 1 else "middle"}" font-size="10.5" font-weight="700" '
+                f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" '
+                f'fill="{t["accent_green"]}">{d["count"]}</text>'
+            )
+        else:
+            dots_svg.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.6" fill="{t["accent_green"]}" stroke="{t["bg"]}" stroke-width="1.2"/>'
+            )
+
+    chrome = render_window_chrome(
+        width,
+        "amenur@factory: ~/github-activity",
+        f"last {act['window_days']}d · {stats['generated_at']}",
+        t,
+    )
+    grad_id = f"actGrad-{theme_name}"
+    stats_line = (
+        f'<text x="24" y="68" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">'
+        f'<tspan fill="{t["accent_green"]}" font-weight="700">{act["total_commits"]} commits</tspan>'
+        f'<tspan fill="{t["muted"]}"> (30d)  ·  </tspan>'
+        f'<tspan fill="{t["fg"]}" font-weight="700">{act["current_streak_days"]}d streak</tspan>'
+        f'<tspan fill="{t["muted"]}">  ·  </tspan>'
+        f'<tspan fill="{t["fg"]}" font-weight="700">{act["active_days"]}/{act["window_days"]}</tspan>'
+        f'<tspan fill="{t["muted"]}"> active days  ·  peak </tspan>'
+        f'<tspan fill="{t["val"]}" font-weight="700">{act["peak_commits"]}/day</tspan></text>'
+    )
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="GitHub 30-day commit activity">
+  <defs>
+    <linearGradient id="{grad_id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{t['accent_green']}" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="{t['accent_green']}" stop-opacity="0.02"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{t['bg']}" stroke="{t['border']}"/>
+{chrome}
+
+  <!-- Summary strip -->
+  {stats_line}
+
+  <!-- Grid -->
+  {' '.join(grid_svg)}
+
+  <!-- Area & Curve -->
+  <path d="{area_d}" fill="url(#{grad_id})"/>
+  <path d="{line_d}" fill="none" stroke="{t['accent_green']}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Points -->
+  {' '.join(dots_svg)}
+
+  <!-- X-axis dates -->
+  {' '.join(xticks_svg)}
+
+  <!-- Footer -->
+  <line x1="24" y1="{height - 32}" x2="{width - 24}" y2="{height - 32}" stroke="{t['border']}" stroke-dasharray="3 3"/>
+  <text x="24" y="{height - 14}" font-size="10.5" fill="{t['muted']}">Commits across owned repos (public + private, including factory bots) · strictly aggregated daily counts</text>
+</svg>
+"""
+
+
 def write_outputs(root: Path, stats: dict[str, Any], max_repos: int) -> None:
-    """Write stats.json, Shields.io badge JSON, and dark/light hero + leaderboard SVGs."""
+    """Write stats.json, Shields.io badge JSON, and dark/light hero + leaderboard + activity SVGs."""
     data_dir = root / "data"
     assets_dir = root / "assets"
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -559,6 +774,9 @@ def write_outputs(root: Path, stats: dict[str, Any], max_repos: int) -> None:
         (assets_dir / f"hero-{theme}.svg").write_text(render_hero_svg(stats, theme), encoding="utf-8")
         (assets_dir / f"zero-rollback-{theme}.svg").write_text(
             render_svg(stats, theme, max_repos), encoding="utf-8"
+        )
+        (assets_dir / f"activity-{theme}.svg").write_text(
+            render_activity_svg(stats, theme), encoding="utf-8"
         )
 
 

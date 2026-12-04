@@ -28,7 +28,7 @@
   <text x="248" y="146" font-size="12.5" xml:space="preserve" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><tspan fill="#bc4c00" font-weight="700">stack</tspan><tspan fill="#59636e"> .... </tspan><tspan fill="#0969da" font-weight="600">Python · Rust · TypeScript · Terraform · Docker</tspan></text>
   <text x="248" y="167" font-size="12.5" xml:space="preserve" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><tspan fill="#bc4c00" font-weight="700">rules</tspan><tspan fill="#59636e"> .... </tspan><tspan fill="#0969da" font-weight="600">cyclomatic &lt;= 10 · no-bypass CI · GlitchTip loop</tspan></text>
   <text x="248" y="188" font-size="12.5" xml:space="preserve" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><tspan fill="#bc4c00" font-weight="700">oss</tspan><tspan fill="#59636e"> ...... </tspan><tspan fill="#0969da" font-weight="600">AIL_Helper — local LLM hardware estimator in Rust</tspan></text>
-  <text x="248" y="209" font-size="12.5" xml:space="preserve" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><tspan fill="#bc4c00" font-weight="700">streak</tspan><tspan fill="#59636e"> ... </tspan><tspan fill="#1a7f37" font-weight="600">209 merged PRs · 0 rollbacks across 7 repos (94.1%)</tspan></text>
+  <text x="248" y="209" font-size="12.5" xml:space="preserve" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"><tspan fill="#bc4c00" font-weight="700">streak</tspan><tspan fill="#59636e"> ... </tspan><tspan fill="#1a7f37" font-weight="600">212 merged PRs · 0 rollbacks across 7 repos (94.2%)</tspan></text>
 
   <!-- Bottom prompt -->
   <line x1="24" y1="234" x2="796" y2="234" stroke="#d0d7de" stroke-dasharray="3 3"/>

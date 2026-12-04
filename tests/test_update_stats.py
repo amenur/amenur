@@ -3,6 +3,8 @@ import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts import update_stats as us
@@ -80,6 +82,20 @@ class TestSummaryAndSvg(unittest.TestCase):
                 self.assertTrue(tree.tag.endswith("svg"))
                 self.assertIn("facturey", svg_text)
                 self.assertIn("AIL_Helper", svg_text)
+
+                act_text = (root / "assets" / f"activity-{theme}.svg").read_text(encoding="utf-8")
+                self.assertTrue(ET.fromstring(act_text).tag.endswith("svg"))
+                self.assertIn("github-activity", act_text)
+
+    def test_activity_window_streak_and_peak(self) -> None:
+        today = datetime(2026, 12, 4, tzinfo=timezone.utc)
+        counts = Counter({"2026-12-02": 3, "2026-12-03": 12, "2026-12-04": 5, "2026-11-28": 20})
+        act = us.build_activity_window(counts, today, days=30)
+        self.assertEqual(act["total_commits"], 40)
+        self.assertEqual(act["active_days"], 4)
+        self.assertEqual(act["current_streak_days"], 3)
+        self.assertEqual(act["peak_commits"], 20)
+        self.assertEqual(act["peak_date"], "2026-11-28")
 
 
 if __name__ == "__main__":

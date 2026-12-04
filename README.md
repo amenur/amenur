@@ -61,10 +61,23 @@ spec.md  ──▶  builder PR  ──▶  gate.py (complexity <= 10, no bypass)
 
 ---
 
+### GitHub Activity
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/activity-light.svg" />
+    <img alt="GitHub 30-day commit activity" src="./assets/activity-dark.svg" width="100%" />
+  </picture>
+</p>
+
+---
+
 <p align="center">
   <samp>
     <a href="https://github.com/amenur/AIL_Helper">oss</a> ·
     <a href="#zero-rollback-leaderboard">zero-rollback stats</a> ·
+    <a href="#github-activity">activity</a> ·
     <a href="./scripts/update_stats.py">audit script</a> ·
     <a href="https://github.com/amenur?tab=repositories">repos</a>
   </samp>
