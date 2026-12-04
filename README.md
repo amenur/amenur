@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
-    <img alt="amenur terminal profile" src="./assets/hero-dark.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-04" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-light.svg?v=2026-12-04" />
+    <img alt="amenur terminal profile" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-04" width="100%" />
   </picture>
 </p>
 
@@ -32,9 +32,9 @@ Because shipping fast only counts if you don't have to undo it at 2 a.m. Updated
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/zero-rollback-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/zero-rollback-light.svg" />
-    <img alt="Zero-Rollback PR Delivery Leaderboard" src="./assets/zero-rollback-dark.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/zero-rollback-dark.svg?v=2026-12-04" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/zero-rollback-light.svg?v=2026-12-04" />
+    <img alt="Zero-Rollback PR Delivery Leaderboard" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/zero-rollback-dark.svg?v=2026-12-04" width="100%" />
   </picture>
 </p>
 
@@ -52,7 +52,7 @@ Because shipping fast only counts if you don't have to undo it at 2 a.m. Updated
 ### How my factory ships (in 10 seconds)
 
 <p align="center">
-  <img alt="How My Factory Ships" src="./assets/how-my-factory-ships.jpg" width="100%" />
+  <img alt="How My Factory Ships" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/how-my-factory-ships-v2.jpg" width="100%" />
 </p>
 
 ---
@@ -61,9 +61,9 @@ Because shipping fast only counts if you don't have to undo it at 2 a.m. Updated
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/activity-light.svg" />
-    <img alt="GitHub Contribution Matrix" src="./assets/activity-dark.svg" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/activity-dark.svg?v=2026-12-04" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/activity-light.svg?v=2026-12-04" />
+    <img alt="GitHub Contribution Matrix" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/activity-dark.svg?v=2026-12-04" width="100%" />
   </picture>
 </p>
 

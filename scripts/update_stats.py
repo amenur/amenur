@@ -561,44 +561,38 @@ def render_svg(stats: dict[str, Any], theme_name: str, max_repos: int) -> str:
     )
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="820" height="{total_h}" viewBox="0 0 820 {total_h}" role="img" aria-label="{html.escape(s['title'])}">
-  <defs>
-    <style>
-      text {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }}
-    </style>
-  </defs>
-
   <rect x="0.5" y="0.5" width="819" height="{total_h - 1}" rx="12" fill="{t['bg']}" stroke="{t['border']}"/>
 {chrome}
 
   <!-- KPI Cards -->
   <rect x="24" y="52" width="246" height="86" rx="8" fill="{t['card']}" stroke="{t['border']}"/>
-  <text x="38" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" fill="{t['muted']}">{html.escape(s['kpi_prs_label'])}</text>
+  <text x="38" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['kpi_prs_label'])}</text>
   <text x="38" y="106" font-size="28" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t['accent_green']}">{totals['zero_rollback_merged_prs']}</text>
-  <text x="38" y="126" font-size="11.5" fill="{t['muted']}">{html.escape(kpi_prs_sub)}</text>
+  <text x="38" y="126" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(kpi_prs_sub)}</text>
 
   <rect x="286" y="52" width="248" height="86" rx="8" fill="{t['card']}" stroke="{t['border']}"/>
-  <text x="300" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" fill="{t['muted']}">{html.escape(s['kpi_repos_label'])}</text>
+  <text x="300" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['kpi_repos_label'])}</text>
   <text x="300" y="106" font-size="28" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t['fg']}">{totals['clean_repos']} / {totals['audited_repos']}</text>
-  <text x="300" y="126" font-size="11.5" fill="{t['muted']}">{html.escape(s['kpi_repos_sub'])}</text>
+  <text x="300" y="126" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['kpi_repos_sub'])}</text>
 
   <rect x="550" y="52" width="246" height="86" rx="8" fill="{t['card']}" stroke="{t['border']}"/>
-  <text x="564" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" fill="{t['muted']}">{html.escape(s['kpi_top_label'])}</text>
+  <text x="564" y="74" font-size="10.5" font-weight="600" letter-spacing="0.6" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['kpi_top_label'])}</text>
   <text x="564" y="106" font-size="24" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t['fg']}">{html.escape(truncate_label(top_repo['name'], 14))}</text>
-  <text x="564" y="126" font-size="11.5" fill="{t['muted']}">{html.escape(kpi_top_sub)}</text>
+  <text x="564" y="126" font-size="11.5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(kpi_top_sub)}</text>
 
   <!-- Section header & legend -->
-  <text x="24" y="172" font-size="13" font-weight="600" fill="{t['fg']}">{html.escape(s['section'])}</text>
+  <text x="24" y="172" font-size="13" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['fg']}">{html.escape(s['section'])}</text>
   <rect x="24" y="186" width="10" height="10" rx="2.5" fill="{t['bar_priv']}"/>
-  <text x="40" y="195" font-size="11" fill="{t['muted']}">{html.escape(s['legend_priv'])}</text>
+  <text x="40" y="195" font-size="11" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['legend_priv'])}</text>
   <rect x="176" y="186" width="10" height="10" rx="2.5" fill="{t['bar_pub']}"/>
-  <text x="192" y="195" font-size="11" fill="{t['muted']}">{html.escape(s['legend_pub'])}</text>
+  <text x="192" y="195" font-size="11" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['legend_pub'])}</text>
 
   <!-- Ranked rows -->
   {rows_svg}
 
   <!-- Footer -->
   <line x1="24" y1="{total_h - 32}" x2="796" y2="{total_h - 32}" stroke="{t['border']}" stroke-dasharray="3 3"/>
-  <text x="24" y="{total_h - 14}" font-size="10.5" fill="{t['muted']}">{html.escape(s['footer'])}</text>
+  <text x="24" y="{total_h - 14}" font-size="10.5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">{html.escape(s['footer'])}</text>
 </svg>
 """
 
@@ -776,6 +770,23 @@ def write_outputs(root: Path, stats: dict[str, Any], max_repos: int) -> None:
         (assets_dir / f"activity-{theme}.svg").write_text(
             render_activity_svg(stats, theme), encoding="utf-8"
         )
+
+    update_readme_cache_bust(root, stats["generated_at"])
+
+
+def update_readme_cache_bust(root: Path, stamp: str) -> None:
+    """Refresh ?v=... cache-buster on auto-generated SVG URLs in README.md if present."""
+    readme = root / "README.md"
+    if not readme.exists():
+        return
+    original = readme.read_text(encoding="utf-8")
+    updated = re.sub(
+        r"(assets/(?:hero|zero-rollback|activity)-(?:dark|light)\.svg)\?v=[0-9A-Za-z_-]+",
+        rf"\1?v={stamp}",
+        original,
+    )
+    if updated != original:
+        readme.write_text(updated, encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
