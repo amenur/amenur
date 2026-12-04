@@ -85,7 +85,7 @@ class TestSummaryAndSvg(unittest.TestCase):
 
                 act_text = (root / "assets" / f"activity-{theme}.svg").read_text(encoding="utf-8")
                 self.assertTrue(ET.fromstring(act_text).tag.endswith("svg"))
-                self.assertIn("github-activity", act_text)
+                self.assertIn("Contributions", act_text)
 
     def test_activity_window_streak_and_peak(self) -> None:
         today = datetime(2026, 12, 4, tzinfo=timezone.utc)

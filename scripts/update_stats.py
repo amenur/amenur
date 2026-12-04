@@ -78,11 +78,18 @@ THEMES: dict[str, dict[str, str]] = {
         "ascii": "#58a6ff",
         "bar_priv": "#58a6ff",
         "bar_pub": "#3fb950",
-        "accent_green": "#3fb950",
+        "accent_green": "#39d353",
         "pill_bg": "#21262d",
         "pill_pub_bg": "#12261e",
         "pill_pub_fg": "#3fb950",
         "bar_text": "#0d1117",
+        "cell_0": "#161b22",
+        "cell_1": "#0e4429",
+        "cell_2": "#006d32",
+        "cell_3": "#26a641",
+        "cell_4": "#39d353",
+        "cell_fg_low": "#e6edf3",
+        "cell_fg_high": "#0d1117",
     },
     "light": {
         "bg": "#ffffff",
@@ -102,6 +109,13 @@ THEMES: dict[str, dict[str, str]] = {
         "pill_pub_bg": "#dafbe1",
         "pill_pub_fg": "#1a7f37",
         "bar_text": "#ffffff",
+        "cell_0": "#ebedf0",
+        "cell_1": "#9be9a8",
+        "cell_2": "#40c463",
+        "cell_3": "#30a14e",
+        "cell_4": "#216e39",
+        "cell_fg_low": "#1f2328",
+        "cell_fg_high": "#ffffff",
     },
 }
 
@@ -310,7 +324,7 @@ def collect_stats(cfg: dict[str, Any], token: str) -> dict[str, Any]:
     aliases: dict[str, str] = cfg.get("aliases", {})
 
     now = datetime.now(timezone.utc)
-    since_30d = (now - timedelta(days=31)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    since_365d = (now - timedelta(days=372)).strftime("%Y-%m-%dT%H:%M:%SZ")
     repos = fetch_owned_repos(owner, token)
     audited: list[dict[str, Any]] = []
     daily_commits: Counter[str] = Counter()
@@ -320,7 +334,7 @@ def collect_stats(cfg: dict[str, Any], token: str) -> dict[str, Any]:
             continue
         name = repo["name"]
         include_pr_audit = should_include_repo(repo, cfg)
-        pushed_recent = (repo.get("pushedAt") or "") >= since_30d
+        pushed_recent = (repo.get("pushedAt") or "") >= since_365d
 
         if include_pr_audit:
             prs = fetch_merged_prs(owner, name, token)
@@ -342,19 +356,19 @@ def collect_stats(cfg: dict[str, Any], token: str) -> dict[str, Any]:
                 }
             )
         elif pushed_recent and (not repo["isPrivate"] or cfg.get("include_private", True)):
-            commits = fetch_default_branch_commits(owner, name, token, since=since_30d)
+            commits = fetch_default_branch_commits(owner, name, token, since=since_365d)
             for day, _ in commits:
                 if day:
                     daily_commits[day] += 1
 
-    activity_30d = build_activity_window(daily_commits, now, days=30)
-    return summarize_stats(owner, audited, activity_30d=activity_30d)
+    activity_365d = build_activity_window(daily_commits, now, days=371)
+    return summarize_stats(owner, audited, activity_365d=activity_365d)
 
 
 def summarize_stats(
     owner: str,
     audited: list[dict[str, Any]],
-    activity_30d: dict[str, Any] | None = None,
+    activity_365d: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Compute aggregate counters and sorted zero-rollback ranking."""
     clean_repos = sorted(
@@ -379,8 +393,8 @@ def summarize_stats(
         },
         "zero_rollback_ranking": clean_repos,
     }
-    if activity_30d is not None:
-        summary["activity_30d"] = activity_30d
+    if activity_365d is not None:
+        summary["activity_365d"] = activity_365d
     return summary
 
 
@@ -589,157 +603,141 @@ def render_svg(stats: dict[str, Any], theme_name: str, max_repos: int) -> str:
 """
 
 
-def nice_y_max(peak: int) -> int:
-    """Choose a clean Y-axis ceiling divisible by 4."""
+def intensity_level(count: int, peak: int) -> int:
+    """Map a daily commit count to GitHub heatmap level 0..4."""
+    if count <= 0:
+        return 0
     if peak <= 4:
-        return 4
-    if peak <= 12:
-        return 12
-    if peak <= 20:
-        return 20
-    step = 20 if peak <= 100 else 40
-    return ((peak + step - 1) // step) * step
-
-
-def smooth_svg_path(points: list[tuple[float, float]]) -> str:
-    """Build a smooth monotone-clamped cubic Bezier SVG path through (x, y) points."""
-    if not points:
-        return ""
-    if len(points) == 1:
-        return f"M {points[0][0]:.1f} {points[0][1]:.1f}"
-    cmds = [f"M {points[0][0]:.1f} {points[0][1]:.1f}"]
-    for i in range(len(points) - 1):
-        x0, y0 = points[i]
-        x1, y1 = points[i + 1]
-        cx = (x0 + x1) / 2.0
-        cmds.append(f"C {cx:.1f} {y0:.1f}, {cx:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}")
-    return " ".join(cmds)
-
-
-def format_short_date(iso_date: str) -> str:
-    """Format YYYY-MM-DD as 'Nov 05'."""
-    try:
-        return datetime.strptime(iso_date, "%Y-%m-%d").strftime("%b %d")
-    except ValueError:
-        return iso_date
+        return min(4, count)
+    ratio = count / max(1, peak)
+    if ratio <= 0.15:
+        return 1
+    if ratio <= 0.35:
+        return 2
+    if ratio <= 0.65:
+        return 3
+    return 4
 
 
 def render_activity_svg(stats: dict[str, Any], theme_name: str) -> str:
-    """Render a terminal-styled 30-day GitHub commit activity area graph SVG."""
+    """Render a 53x7 GitHub contribution matrix SVG (steipete/gitlyy style) with per-day counts."""
     t = THEMES[theme_name]
-    act = stats.get("activity_30d") or build_activity_window(Counter(), datetime.now(timezone.utc), days=30)
-    days = act["days"]
-    width, height = 820, 304
-    chart_l, chart_r = 56.0, 792.0
-    chart_t, chart_b = 104.0, 234.0
-    y_max = nice_y_max(int(act.get("peak_commits", 0)))
+    act = stats.get("activity_365d") or build_activity_window(Counter(), datetime.now(timezone.utc), days=371)
+    counts_by_date = {d["date"]: int(d["count"]) for d in act["days"]}
 
-    n = max(1, len(days))
-    step_x = (chart_r - chart_l) / max(1, n - 1)
-    pts: list[tuple[float, float]] = []
-    for idx, d in enumerate(days):
-        x = chart_l + idx * step_x
-        y = chart_b - (d["count"] / y_max) * (chart_b - chart_t)
-        pts.append((x, y))
+    end_date = datetime.strptime(stats["generated_at"], "%Y-%m-%d").date()
+    # Align grid start to Sunday 52 weeks before the Sunday of end_date's week (53 columns total)
+    days_since_sun = (end_date.weekday() + 1) % 7
+    current_week_sun = end_date - timedelta(days=days_since_sun)
+    start_date = current_week_sun - timedelta(weeks=52)
 
-    line_d = smooth_svg_path(pts)
-    area_d = f"{line_d} L {pts[-1][0]:.1f} {chart_b:.1f} L {pts[0][0]:.1f} {chart_b:.1f} Z" if pts else ""
+    cell = 15
+    gap = 3
+    pitch = cell + gap
+    grid_x = 44
+    grid_y = 78
+    weeks = 53
+    width = grid_x + weeks * pitch - gap + 24
+    height = grid_y + 7 * pitch - gap + 44
 
-    grid_svg: list[str] = []
-    for step in range(5):
-        frac = step / 4.0
-        gy = chart_b - frac * (chart_b - chart_t)
-        val = round(y_max * frac)
-        dash = "" if step == 0 else ' stroke-dasharray="3 3"'
-        grid_svg.append(
-            f'<line x1="{chart_l:.0f}" y1="{gy:.1f}" x2="{chart_r:.0f}" y2="{gy:.1f}" '
-            f'stroke="{t["border"]}"{dash}/>'
-            f'<text x="{chart_l - 10:.0f}" y="{gy + 4:.1f}" text-anchor="end" font-size="10.5" '
-            f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t["muted"]}">{val}</text>'
+    peak = int(act.get("peak_commits", 0))
+    total_commits = int(act.get("total_commits", 0))
+    streak = int(act.get("current_streak_days", 0))
+
+    cells_svg: list[str] = []
+    months_svg: list[str] = []
+    last_month = -1
+    last_label_x = -999
+
+    for w in range(weeks):
+        col_x = grid_x + w * pitch
+        week_start = start_date + timedelta(days=w * 7)
+        week_mid = week_start + timedelta(days=3)
+        if week_mid.month != last_month:
+            if col_x - last_label_x >= 36:
+                months_svg.append(
+                    f'<text x="{col_x}" y="68" font-size="10.5" '
+                    f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" '
+                    f'fill="{t["muted"]}">{week_mid.strftime("%b")}</text>'
+                )
+                last_label_x = col_x
+            last_month = week_mid.month
+
+        for dow in range(7):
+            day = week_start + timedelta(days=dow)
+            if day > end_date:
+                continue
+            iso = day.strftime("%Y-%m-%d")
+            cnt = counts_by_date.get(iso, 0)
+            lvl = intensity_level(cnt, peak)
+            cy = grid_y + dow * pitch
+            fill = t[f"cell_{lvl}"]
+            cells_svg.append(
+                f'<rect x="{col_x}" y="{cy}" width="{cell}" height="{cell}" rx="3" fill="{fill}">'
+                f'<title>{iso}: {cnt}</title></rect>'
+            )
+            if cnt > 0:
+                txt_color = t["cell_fg_high"] if lvl >= 3 else t["cell_fg_low"]
+                font_sz = "7.2" if cnt >= 100 else ("8.2" if cnt >= 10 else "9")
+                cells_svg.append(
+                    f'<text x="{col_x + cell / 2:.1f}" y="{cy + 10.6:.1f}" text-anchor="middle" '
+                    f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" '
+                    f'font-size="{font_sz}" font-weight="700" fill="{txt_color}">{cnt}</text>'
+                )
+
+    day_labels = [(1, "Mon"), (3, "Wed"), (5, "Fri")]
+    days_svg = [
+        f'<text x="14" y="{grid_y + r * pitch + 11}" font-size="10" '
+        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" '
+        f'fill="{t["muted"]}">{lbl}</text>'
+        for r, lbl in day_labels
+    ]
+
+    pill_text = f"{total_commits:,} commits · {streak}d streak"
+    pill_w = max(168, len(pill_text) * 7 + 26)
+    pill_x = width - 24 - pill_w
+
+    legend_y = height - 22
+    legend_x = width - 24 - 168
+    legend_svg = [
+        f'<text x="{legend_x}" y="{legend_y + 10}" font-size="10.5" '
+        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t["muted"]}">Less</text>'
+    ]
+    for lvl in range(5):
+        lx = legend_x + 32 + lvl * 16
+        legend_svg.append(
+            f'<rect x="{lx}" y="{legend_y}" width="12" height="12" rx="2.5" fill="{t[f"cell_{lvl}"]}"/>'
         )
-
-    xticks_svg: list[str] = []
-    tick_indices = sorted({0, 5, 10, 15, 20, 24, n - 1})
-    for idx in tick_indices:
-        if 0 <= idx < len(days):
-            tx = pts[idx][0]
-            anchor = "start" if idx == 0 else ("end" if idx == n - 1 else "middle")
-            xticks_svg.append(
-                f'<text x="{tx:.1f}" y="{chart_b + 20:.1f}" text-anchor="{anchor}" font-size="10.5" '
-                f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" '
-                f'fill="{t["muted"]}">{html.escape(format_short_date(days[idx]["date"]))}</text>'
-            )
-
-    dots_svg: list[str] = []
-    peak_val = int(act.get("peak_commits", 0))
-    peak_labeled = False
-    for idx, (d, (px, py)) in enumerate(zip(days, pts)):
-        if d["count"] <= 0:
-            continue
-        is_peak = peak_val > 0 and d["count"] == peak_val and not peak_labeled
-        if is_peak:
-            peak_labeled = True
-            dots_svg.append(
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="6" fill="{t["accent_green"]}" fill-opacity="0.22"/>'
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.5" fill="{t["accent_green"]}" stroke="{t["bg"]}" stroke-width="1.5"/>'
-                f'<text x="{min(px, chart_r - 12):.1f}" y="{max(chart_t + 10, py - 10):.1f}" '
-                f'text-anchor="{"end" if idx == n - 1 else "middle"}" font-size="10.5" font-weight="700" '
-                f'font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" '
-                f'fill="{t["accent_green"]}">{d["count"]}</text>'
-            )
-        else:
-            dots_svg.append(
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.6" fill="{t["accent_green"]}" stroke="{t["bg"]}" stroke-width="1.2"/>'
-            )
-
-    chrome = render_window_chrome(
-        width,
-        "amenur@factory: ~/github-activity",
-        f"last {act['window_days']}d · {stats['generated_at']}",
-        t,
-    )
-    grad_id = f"actGrad-{theme_name}"
-    stats_line = (
-        f'<text x="24" y="68" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">'
-        f'<tspan fill="{t["accent_green"]}" font-weight="700">{act["total_commits"]} commits</tspan>'
-        f'<tspan fill="{t["muted"]}"> (30d)  ·  </tspan>'
-        f'<tspan fill="{t["fg"]}" font-weight="700">{act["current_streak_days"]}d streak</tspan>'
-        f'<tspan fill="{t["muted"]}">  ·  </tspan>'
-        f'<tspan fill="{t["fg"]}" font-weight="700">{act["active_days"]}/{act["window_days"]}</tspan>'
-        f'<tspan fill="{t["muted"]}"> active days  ·  peak </tspan>'
-        f'<tspan fill="{t["val"]}" font-weight="700">{act["peak_commits"]}/day</tspan></text>'
+    legend_svg.append(
+        f'<text x="{legend_x + 116}" y="{legend_y + 10}" font-size="10.5" '
+        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t["muted"]}">More</text>'
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="GitHub 30-day commit activity">
-  <defs>
-    <linearGradient id="{grad_id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{t['accent_green']}" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="{t['accent_green']}" stop-opacity="0.02"/>
-    </linearGradient>
-  </defs>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="GitHub Contribution Matrix">
+  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="10" fill="{t['bg']}" stroke="{t['border']}"/>
+  <path d="M 1 10 Q 1 1 10 1 L {width - 10} 1 Q {width - 1} 1 {width - 1} 10 L {width - 1} 4 L 1 4 Z" fill="{t['accent_green']}"/>
 
-  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{t['bg']}" stroke="{t['border']}"/>
-{chrome}
+  <!-- Header -->
+  <circle cx="28" cy="29" r="5.5" fill="{t['accent_green']}" opacity="0.22"/>
+  <circle cx="28" cy="29" r="2.6" fill="{t['accent_green']}"/>
+  <text x="41" y="33.5" font-size="14" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['ascii']}">Contributions</text>
+  <text x="148" y="33" font-size="11.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t['muted']}">last 52 weeks · updated {html.escape(stats['generated_at'])}</text>
 
-  <!-- Summary strip -->
-  {stats_line}
+  <rect x="{pill_x}" y="17" width="{pill_w}" height="24" rx="12" fill="{t['accent_green']}" opacity="0.14"/>
+  <text x="{pill_x + pill_w / 2:.1f}" y="33" text-anchor="middle" font-size="11.5" font-weight="600" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="{t['accent_green']}">{html.escape(pill_text)}</text>
 
-  <!-- Grid -->
-  {' '.join(grid_svg)}
+  <line x1="20" y1="52" x2="{width - 20}" y2="52" stroke="{t['border']}" stroke-width="0.8"/>
 
-  <!-- Area & Curve -->
-  <path d="{area_d}" fill="url(#{grad_id})"/>
-  <path d="{line_d}" fill="none" stroke="{t['accent_green']}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Month & Day labels -->
+  {''.join(months_svg)}
+  {''.join(days_svg)}
 
-  <!-- Points -->
-  {' '.join(dots_svg)}
+  <!-- 53x7 Contribution Matrix -->
+  {''.join(cells_svg)}
 
-  <!-- X-axis dates -->
-  {' '.join(xticks_svg)}
-
-  <!-- Footer -->
-  <line x1="24" y1="{height - 32}" x2="{width - 24}" y2="{height - 32}" stroke="{t['border']}" stroke-dasharray="3 3"/>
-  <text x="24" y="{height - 14}" font-size="10.5" fill="{t['muted']}">Commits across owned repos (public + private, including factory bots) · strictly aggregated daily counts</text>
+  <!-- Footer & Legend -->
+  <text x="{grid_x}" y="{legend_y + 10}" font-size="10.5" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="{t['muted']}">Commits across owned repos (public + private, incl. factory bots) · aggregated daily counts</text>
+  {''.join(legend_svg)}
 </svg>
 """
 
