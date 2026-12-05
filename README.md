@@ -6,11 +6,23 @@
   </picture>
 </p>
 
+<p align="center">
+  <a href="https://amenur.github.io">
+    <img src="https://img.shields.io/badge/Blog-amenur.github.io-1f6feb?style=for-the-badge&logo=astro&logoColor=white&labelColor=0d1117" alt="Blog — amenur.github.io" />
+  </a>
+  <a href="https://amenur.github.io/rss.xml">
+    <img src="https://img.shields.io/badge/RSS-Feed-f26522?style=for-the-badge&logo=rss&logoColor=white&labelColor=0d1117" alt="RSS Feed" />
+  </a>
+  <a href="#zero-rollback-leaderboard">
+    <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/amenur/amenur/main/data/badge.json&style=for-the-badge&labelColor=0d1117" alt="Zero-Rollback PRs" />
+  </a>
+</p>
+
 ### Hey, I'm amenur 👋
 
 🤖 **Agent wrangler** · 🛡️ **Allergic to rollbacks** · 🦀 **Rust, Python & Cloud**
 
-I build practical AI apps and force coding agents through absurdly strict deterministic CI gates—so `main` stays boring (in the best possible way).
+I build practical AI apps, keep engineering notes on my [open-notebook blog](https://amenur.github.io), and force coding agents through absurdly strict deterministic CI gates—so `main` stays boring (in the best possible way).
 
 ---
 
