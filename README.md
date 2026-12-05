@@ -20,9 +20,9 @@
 
 ### Hey, I'm amenur 👋
 
-🛠️ **Builder of things** · 🛡️ **Allergic to rollbacks** · 🦀 **Rust, Python & Cloud**
+🛠️ **Builder of things** · 🛡️ **Allergic to rollbacks** · 📐 **Boring `main` by design**
 
-Engineer who builds practical things that work—from software and infra to AI-assisted systems—kept honest by strict deterministic CI gates so `main` stays boring (in the best possible way). I also keep engineering notes on my [open-notebook blog](https://amenur.github.io).
+Engineer focused on building practical things that work and keep working—backed by strict deterministic verification so shipping stays fast and `main` stays boring (in the best possible way). I also keep engineering notes on my [open-notebook blog](https://amenur.github.io).
 
 ---
 
