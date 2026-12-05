@@ -71,6 +71,7 @@ Because shipping fast only counts if you don't have to undo it at 2 a.m. Updated
 
 <p align="center">
   <samp>
+    <a href="https://amenur.github.io">blog</a> ·
     <a href="https://github.com/amenur/AIL_Helper">oss</a> ·
     <a href="#zero-rollback-leaderboard">zero-rollback stats</a> ·
     <a href="#github-activity">activity</a> ·
