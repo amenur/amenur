@@ -76,6 +76,7 @@ class TestSummaryAndSvg(unittest.TestCase):
                 hero_text = (root / "assets" / f"hero-{theme}.svg").read_text(encoding="utf-8")
                 self.assertTrue(ET.fromstring(hero_text).tag.endswith("svg"))
                 self.assertIn("70 merged PRs", hero_text)
+                self.assertIn("Engineer · builder of things that work", hero_text)
 
                 svg_text = (root / "assets" / f"zero-rollback-{theme}.svg").read_text(encoding="utf-8")
                 tree = ET.fromstring(svg_text)

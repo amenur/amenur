@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-04" />
-    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-light.svg?v=2026-12-04" />
-    <img alt="amenur terminal profile" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-04" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-05" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-light.svg?v=2026-12-05" />
+    <img alt="amenur terminal profile" src="https://raw.githubusercontent.com/amenur/amenur/main/assets/hero-dark.svg?v=2026-12-05" width="100%" />
   </picture>
 </p>
 
@@ -20,9 +20,9 @@
 
 ### Hey, I'm amenur 👋
 
-🤖 **Agent wrangler** · 🛡️ **Allergic to rollbacks** · 🦀 **Rust, Python & Cloud**
+🛠️ **Builder of things** · 🛡️ **Allergic to rollbacks** · 🦀 **Rust, Python & Cloud**
 
-I build practical AI apps, keep engineering notes on my [open-notebook blog](https://amenur.github.io), and force coding agents through absurdly strict deterministic CI gates—so `main` stays boring (in the best possible way).
+Engineer who builds practical things that work—from software and infra to AI-assisted systems—kept honest by strict deterministic CI gates so `main` stays boring (in the best possible way). I also keep engineering notes on my [open-notebook blog](https://amenur.github.io).
 
 ---
 

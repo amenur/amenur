@@ -433,7 +433,7 @@ def render_hero_svg(stats: dict[str, Any], theme_name: str) -> str:
         )
 
     rows = [
-        ("role", "AI builder & agent wrangler", t["val"]),
+        ("role", "Engineer · builder of things that work", t["val"]),
         ("vibe", "keep main boring (allergic to rollbacks)", t["val"]),
         ("stack", "Python · Rust · TypeScript · Terraform · Docker", t["val"]),
         ("rules", "cyclomatic <= 10 · no-bypass CI · GlitchTip loop", t["val"]),
